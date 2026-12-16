@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#24112f">
+  <title>Unconfirmed — Night Desk Prototype</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17252d;
+      --muted: #53616a;
+      --paper: #fffefa;
+      --ground: #e9e9e3;
+      --line: #cbd1ce;
+      --accent: #a84330;
+      --gold: #c69b54;
+      --green: #276b5a;
+      --blue: #315d75;
+      --shadow: 0 16px 42px rgba(21, 34, 42, .10);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; }
+    button { font: inherit; }
+    button:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    .topbar { background: var(--ink); color: #f7f3e9; border-top: 5px solid var(--gold); }
+    .topbar-inner { max-width: 1240px; margin: auto; padding: 17px 24px 18px; display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; }
+    .brand-kicker, .eyebrow, .small-label, .stamp, .provisional, .stat-label, .step, .section-label, .decision-type, .time, .field-label {
+      font-size: .72rem; font-weight: 800; letter-spacing: .11em; text-transform: uppercase;
+    }
+    .brand-kicker { color: var(--gold); margin-bottom: 2px; }
+    .brand { font: bold clamp(2rem, 4vw, 3.15rem)/.95 Georgia, "Times New Roman", serif; letter-spacing: -.045em; }
+    .top-meta { text-align: right; color: #bcc8c7; font-size: .85rem; white-space: nowrap; }
+    .top-meta strong { display: block; color: #fff; font-size: .96rem; }
+    .wrap { max-width: 1240px; margin: auto; padding: 0 24px 44px; }
+    .status-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin: 18px 0 16px; }
+    .stat { background: var(--paper); border: 1px solid var(--line); padding: 12px 15px 13px; box-shadow: 0 3px 10px rgba(23,37,45,.04); }
+    .stat-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+    .stat-label { color: var(--muted); }
+    .stat-value { font: bold 1.55rem/1 Georgia, serif; font-variant-numeric: tabular-nums; }
+    .track { height: 5px; background: #e0e5e2; margin-top: 10px; overflow: hidden; }
+    .fill { height: 100%; transition: width .3s ease; }
+    .fill.traffic { background: var(--blue); } .fill.credibility { background: var(--green); } .fill.pressure { background: var(--accent); }
+    .stat-help { font-size: .72rem; color: var(--muted); margin-top: 6px; }
+    .progress { display: flex; gap: 7px; align-items: center; border-top: 1px solid #c4cac6; border-bottom: 1px solid #c4cac6; padding: 10px 0; margin-bottom: 18px; }
+    .progress-item { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: .75rem; font-weight: 700; color: #6b777a; }
+    .progress-item::before { content: ""; flex: none; width: 9px; height: 9px; border: 2px solid currentColor; border-radius: 50%; }
+    .progress-item.active { color: var(--accent); } .progress-item.done { color: var(--green); }
+    .progress-item.active::before { background: var(--accent); } .progress-item.done::before { background: var(--green); }
+    .progress-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.58fr) minmax(305px, .86fr); gap: 18px; align-items: start; }
+    .panel { background: var(--paper); border: 1px solid var(--line); box-shadow: var(--shadow); min-width: 0; }
+    .story-panel { padding: clamp(20px, 3vw, 34px); }
+    .side-panel { padding: 22px; }
+    .eyebrow { color: var(--accent); }
+    h1, h2, h3, p { margin-top: 0; }
+    h1, h2 { font-family: Georgia, "Times New Roman", serif; letter-spacing: -.025em; }
+    h1 { font-size: clamp(2.2rem, 5vw, 4.2rem); line-height: 1.07; margin: 11px 0 20px; }
+    h2 { font-size: clamp(1.8rem, 3vw, 2.65rem); line-height: 1.13; margin: 9px 0 12px; }
+    h3 { font-size: 1.13rem; line-height: 1.25; margin-bottom: 6px; }
+    .lede { font-size: 1.08rem; line-height: 1.57; max-width: 62ch; color: #2e3d44; }
+    .rule { border: 0; border-top: 2px solid var(--ink); margin: 22px 0; }
+    .provisional { color: #7e5841; background: #f7eee1; border: 1px solid #e8d5bd; padding: 4px 7px; display: inline-block; letter-spacing: .07em; }
+    .story-topline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .time { color: var(--muted); margin-left: auto; }
+    .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 10px; }
+    .section-label { color: var(--ink); margin: 0 0 11px; }
+    .section-note { color: var(--muted); font-size: .81rem; }
+    .evidence-list { display: grid; gap: 10px; }
+    .evidence { border: 1px solid var(--line); background: #fbfaf6; }
+    .evidence.open { border-color: #869a9d; background: #fff; }
+    .evidence-toggle { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 14px; text-align: left; border: 0; color: var(--ink); background: transparent; cursor: pointer; min-height: 66px; }
+    .file-number { color: var(--accent); font: bold 1rem/1 Georgia, serif; border-right: 1px solid var(--line); padding-right: 12px; }
+    .file-title { flex: 1; min-width: 0; font-weight: 750; line-height: 1.22; }
+    .file-title small { display: block; margin-top: 4px; color: var(--muted); font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+    .file-state { flex: none; font-size: .75rem; font-weight: 750; color: var(--blue); }
+    .evidence-body { border-top: 1px solid var(--line); padding: 15px 17px 17px; }
+    .evidence-body p { margin-bottom: 9px; }
+    .evidence-body p:last-child { margin-bottom: 0; }
+    .field-label { color: var(--muted); font-size: .67rem; margin-bottom: 4px; }
+    .editor-note { border-left: 3px solid var(--gold); padding: 6px 0 6px 11px; margin-top: 13px; color: #46545b; font-size: .88rem; }
+    .incoming { background: #eaf0ef; border-left: 4px solid var(--green); padding: 13px 15px; margin: 0 0 22px; }
+    .incoming .section-label { color: var(--green); margin-bottom: 3px; }
+    .incoming p { margin-bottom: 4px; }
+    .delta-mini { font-size: .75rem; font-weight: 700; color: #4b615d; }
+    .memo { background: #e9ece9; border-top: 3px solid var(--ink); padding: 14px 15px; margin-bottom: 22px; }
+    .memo p { margin: 7px 0 0; font: 1rem/1.48 Georgia, serif; }
+    .memo-from { color: var(--muted); font-size: .75rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }
+    .decision-list { display: grid; gap: 10px; margin-top: 12px; }
+    .decision { display: block; width: 100%; text-align: left; cursor: pointer; background: #fff; border: 1px solid #b9c3c0; border-left: 4px solid var(--blue); padding: 14px 15px; color: var(--ink); transition: transform .15s, box-shadow .15s, border-color .15s; }
+    .decision:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(23,37,45,.12); border-color: #536f7e; }
+    .decision.risk { border-left-color: var(--accent); } .decision.hold { border-left-color: var(--green); }
+    .decision-type { display: block; color: var(--muted); margin-bottom: 4px; }
+    .decision strong { display: block; line-height: 1.27; font-size: .96rem; }
+    .decision small { display: block; color: var(--muted); line-height: 1.38; font-size: .77rem; margin-top: 6px; }
+    .sidebar-foot { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 12px; color: var(--muted); font-size: .78rem; }
+    .single { max-width: 840px; margin: 15px auto; padding: clamp(22px, 5vw, 48px); }
+    .intro-deck { font: 1.32rem/1.5 Georgia, serif; max-width: 58ch; color: #314047; }
+    .brief-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin: 25px 0; }
+    .brief { border-top: 2px solid var(--ink); padding-top: 9px; font-size: .85rem; color: #48565c; }
+    .brief strong { display: block; color: var(--ink); font-size: .86rem; }
+    .button-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
+    .primary, .secondary { min-height: 46px; padding: 10px 17px; border: 2px solid var(--ink); cursor: pointer; font-weight: 800; }
+    .primary { background: var(--ink); color: #fff; } .primary:hover { background: #304650; }
+    .secondary { background: transparent; color: var(--ink); } .secondary:hover { background: #e7ece9; }
+    .result-lede { font: 1.18rem/1.6 Georgia, serif; color: #2d4047; max-width: 62ch; }
+    .published { background: #f1f2ed; border-left: 4px solid var(--accent); padding: 14px 17px; margin: 18px 0; }
+    .published strong { display: block; font: bold 1.17rem/1.3 Georgia, serif; margin-top: 5px; }
+    .score-change { display: grid; grid-template-columns: repeat(3,1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 24px 0; }
+    .score-change > div { padding: 14px 10px; border-right: 1px solid var(--line); }
+    .score-change > div:first-child { padding-left: 0; } .score-change > div:last-child { border-right: 0; }
+    .score-change strong { display: block; font: bold 1.4rem/1 Georgia, serif; margin: 4px 0; }
+    .positive { color: var(--green); } .negative { color: var(--accent); } .neutral { color: var(--muted); }
+    .ledger { margin-top: 24px; border-top: 2px solid var(--ink); }
+    .ledger-row { display: grid; grid-template-columns: 95px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .ledger-row span { color: var(--muted); font-size: .75rem; font-weight: 800; text-transform: uppercase; }
+    .ledger-row strong { font-size: .9rem; line-height: 1.35; }
+    .footer { max-width: 1240px; padding: 0 24px 30px; margin: auto; color: #617073; font-size: .74rem; display: flex; justify-content: space-between; gap: 12px; }
+    @media (max-width: 850px) {
+      .layout { grid-template-columns: 1fr; }
+      .side-panel { padding: 22px; }
+      .decision-list { grid-template-columns: repeat(3, 1fr); }
+      .decision { min-height: 174px; }
+    }
+    @media (max-width: 620px) {
+      .topbar-inner { padding: 14px 16px; align-items: center; }
+      .top-meta { font-size: .72rem; }
+      .top-meta strong { font-size: .78rem; }
+      .wrap { padding: 0 12px 30px; }
+      .status-row { grid-template-columns: 1fr; gap: 4px; margin: 10px 0; }
+      .stat { display: grid; grid-template-columns: 1fr minmax(75px, 1fr); gap: 14px; align-items: center; padding: 6px 10px; }
+      .stat-head { display: flex; align-items: center; justify-content: space-between; }
+      .stat-label { font-size: .78rem; letter-spacing: .05em; }
+      .stat-value { font-size: 1.15rem; margin: 0; }
+      .track { margin: 0; }
+      .stat-help { display: none; }
+      .progress-item { font-size: .67rem; }
+      .progress-item::before { width: 7px; height: 7px; }
+      .story-panel, .side-panel { padding: 19px; }
+      .decision-list, .brief-grid { grid-template-columns: 1fr; }
+      .decision { min-height: 0; }
+      .brief-grid { gap: 9px; }
+      .brief { padding-top: 7px; }
+      .score-change > div { padding: 12px 6px; }
+      .score-change strong { font-size: 1.15rem; }
+      .footer { padding: 0 12px 20px; }
+    }
+    @media (max-width: 360px) {
+      .topbar-inner { gap: 8px; }
+      .brand { font-size: 1.75rem; }
+      .top-meta { white-space: normal; max-width: 86px; }
+      .file-state { font-size: .68rem; }
+      .ledger-row { grid-template-columns: 70px 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; } .fill, .decision { transition: none; }
+    }
+
+    /* AFTER DARK ART DIRECTION — rose, blush and ink; original masthead and cover art. */
+    :root {
+      --ink: #171217;
+      --muted: #63545e;
+      --paper: #fffdfd;
+      --ground: #f5eaf0;
+      --line: #dfbdca;
+      --accent: #d5224c;
+      --gold: #f6d969;
+      --green: #28654f;
+      --blue: #613557;
+      --blush: #ea91a6;
+      --shadow: 7px 7px 0 rgba(42, 17, 31, .13);
+    }
+    body { background: radial-gradient(circle at 80% -5%, #ffe0e9 0, transparent 33%), var(--ground); color: var(--ink); }
+    button:focus-visible { outline-color: var(--accent); outline-width: 3px; }
+    .topbar { position: relative; border: 0; border-bottom: 3px solid #0e0c0f; background: var(--ink); }
+    .topbar::before { content: ""; display: block; height: 7px; background: repeating-linear-gradient(90deg, var(--accent) 0 100px, var(--blush) 100px 145px, var(--gold) 145px 154px); }
+    .topbar-inner { max-width: 1280px; padding: 19px 24px 17px; align-items: center; }
+    .brand-kicker { color: #f5a8bf; letter-spacing: .22em; font-size: .78rem; margin-bottom: 7px; }
+    .brand-star { color: var(--gold); margin: 0 7px; }
+    .brand { font: 900 clamp(2.2rem, 5.4vw, 4.55rem)/.82 Impact, "Arial Black", "Helvetica Neue", sans-serif; letter-spacing: -.055em; text-transform: uppercase; color: #fff; }
+    .brand-dot { color: var(--gold); }
+    .top-meta { border-left: 2px solid #624654; padding-left: 18px; color: #f1aabf; font-size: .77rem; text-transform: uppercase; letter-spacing: .06em; }
+    .top-meta strong { color: #fff; font-size: .88rem; margin-top: 4px; }
+    .ticker { overflow: hidden; background: var(--accent); color: #fff; border-bottom: 2px solid var(--ink); }
+    .ticker-inner { max-width: 1280px; margin: auto; padding: 7px 24px; display: flex; justify-content: space-between; align-items: center; gap: 17px; white-space: nowrap; font: 800 .69rem/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; letter-spacing: .18em; }
+    .ticker-inner span:nth-child(even) { color: #ffd2df; }
+    .wrap { max-width: 1280px; padding-bottom: 52px; }
+    .status-row { gap: 15px; margin: 22px 0 19px; }
+    .stat { position: relative; padding: 15px 17px 13px; border: 2px solid var(--ink); background: #fff; box-shadow: 4px 4px 0 #e2c0cf; }
+    .stat::before { content: ""; position: absolute; left: -2px; top: -2px; right: -2px; height: 6px; background: var(--accent); }
+    .stat:nth-child(2)::before { background: #812f65; } .stat:nth-child(3)::before { background: #e48b42; }
+    .stat-label { font-size: .78rem; letter-spacing: .08em; }
+    .stat-value { font: 900 2.05rem/.95 Impact, "Arial Black", sans-serif; }
+    .track { height: 7px; background: #f2e3e9; border: 1px solid #dab6c4; }
+    .fill.traffic { background: var(--accent); } .fill.credibility { background: #812f65; } .fill.pressure { background: #e48b42; }
+    .stat-help { font-size: .75rem; }
+    .progress { gap: 0; border: 2px solid var(--ink); background: #fff; padding: 0; margin-bottom: 22px; box-shadow: 4px 4px 0 #e2c0cf; }
+    .progress-item { padding: 11px 14px; border-right: 2px solid var(--ink); color: #685663; font-size: .79rem; text-transform: uppercase; letter-spacing: .06em; }
+    .progress-item:last-child { border-right: 0; }
+    .progress-item::before { border-radius: 0; width: 9px; height: 9px; }
+    .progress-item.active { background: var(--accent); color: #fff; } .progress-item.done { background: #f5dbe4; color: #5b2148; }
+    .progress-item.active::before { background: #fff; border-color: #fff; } .progress-item.done::before { background: #5b2148; border-color: #5b2148; }
+    .layout { grid-template-columns: minmax(0, 1.58fr) minmax(320px, .86fr); gap: 22px; }
+    .panel { border: 2px solid var(--ink); box-shadow: var(--shadow); }
+    .story-panel { background: #fff; padding: clamp(21px, 3vw, 36px); }
+    .side-panel { position: sticky; top: 18px; border-top: 9px solid var(--accent); padding: 23px; }
+    .eyebrow { color: var(--accent); font-size: .76rem; letter-spacing: .15em; }
+    h1, h2 { font-weight: 900; letter-spacing: -.045em; }
+    h1 { line-height: 1.02; }
+    h2 { font-size: clamp(2.2rem, 3.8vw, 3.65rem); line-height: 1.04; margin-top: 14px; margin-bottom: 19px; }
+    .lede { font-size: 1.12rem; line-height: 1.6; color: #30242d; max-width: 65ch; }
+    .rule { border-top: 4px solid var(--ink); margin: 26px 0 21px; }
+    .provisional { border: 1px solid #e7adbd; background: #fff2f6; color: #992345; font-size: .65rem; letter-spacing: .08em; transform: rotate(-1deg); }
+    .time { color: #6e5965; }
+    .section-label { font-size: .8rem; letter-spacing: .13em; }
+    .section-note { font-weight: 750; color: #7b4a60; }
+    .story-poster { position: relative; height: 208px; margin: 0 0 22px; overflow: hidden; border: 2px solid var(--ink); color: #fff; isolation: isolate; background: linear-gradient(125deg, #651d55, var(--accent) 65%, #f2a0b4); }
+    .story-poster::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: .42; background-image: radial-gradient(#fff 1.2px, transparent 1.3px); background-size: 11px 11px; transform: skewX(-15deg) scale(1.25); }
+    .story-poster::after { content: ""; position: absolute; right: -32px; bottom: -105px; width: 285px; height: 285px; border: 30px solid rgba(255,255,255,.19); border-radius: 50%; }
+    .poster-studio { background: linear-gradient(125deg, #23112e, #8a275c 46%, #e57398); }
+    .poster-schedule { background: linear-gradient(125deg, #6d204d, #d5224c 53%, #f0a28f); }
+    .poster-top, .poster-bottom { position: absolute; z-index: 1; font: 800 .69rem/1.2 Arial, sans-serif; letter-spacing: .16em; }
+    .poster-top { top: 15px; left: 19px; } .poster-bottom { bottom: 14px; right: 19px; }
+    .poster-ribbon { position: absolute; z-index: 2; top: 27px; right: -27px; width: 178px; padding: 6px 0; transform: rotate(27deg); text-align: center; background: var(--gold); color: var(--ink); border: 1px solid var(--ink); font: 900 .67rem Arial, sans-serif; letter-spacing: .16em; }
+    .poster-type { position: absolute; left: 19px; bottom: 17px; display: flex; align-items: baseline; gap: 13px; max-width: calc(100% - 38px); }
+    .poster-type strong { font: 900 clamp(4.9rem, 9vw, 8.3rem)/.78 Impact, "Arial Black", sans-serif; letter-spacing: -.065em; text-shadow: 5px 5px 0 #642344; white-space: nowrap; }
+    .poster-type em { font: 900 clamp(.9rem, 2vw, 1.8rem)/1 Impact, "Arial Black", sans-serif; letter-spacing: .03em; color: var(--gold); text-shadow: 2px 2px 0 #612443; max-width: 190px; }
+    .evidence-list { gap: 12px; }
+    .evidence { border: 2px solid #d8bbc7; background: #fffafc; box-shadow: 3px 3px 0 #f0dfe6; }
+    .evidence.open { border-color: var(--ink); box-shadow: 4px 4px 0 #e9a7ba; }
+    .evidence-toggle { padding: 14px 16px; min-height: 73px; }
+    .file-number { color: var(--accent); font: 900 1.36rem/1 Impact, "Arial Black", sans-serif; border-right: 2px solid #dbc6d0; padding-right: 13px; }
+    .file-title { font-size: 1.03rem; } .file-title small { font-size: .72rem; color: #705f68; }
+    .file-state { background: #f8dce5; padding: 4px 7px; color: #9e2048; font-size: .73rem; text-transform: uppercase; }
+    .evidence-body { border-top: 2px solid #e5cbd6; padding: 17px 19px 19px; font-size: 1rem; }
+    .field-label { color: #7a4259; font-size: .72rem; }
+    .editor-note { border-left: 4px solid var(--accent); background: #fff3f7; padding: 9px 12px; color: #44303b; font-size: .92rem; }
+    .incoming { background: #fff0bd; border: 2px solid var(--ink); border-left: 8px solid var(--accent); box-shadow: 4px 4px 0 #ead9a2; padding: 14px 17px; }
+    .incoming .section-label { color: #8d2041; }
+    .delta-mini { color: #55323d; }
+    .memo { position: relative; background: #2a1829; color: #fff; border: 0; padding: 19px 19px 21px; margin-bottom: 24px; box-shadow: 4px 4px 0 #e7a2b5; }
+    .memo::before { content: "FROM THE BOSS"; position: absolute; top: -12px; right: 14px; padding: 3px 8px; background: var(--gold); color: var(--ink); font: 900 .63rem Arial, sans-serif; letter-spacing: .1em; transform: rotate(3deg); }
+    .memo-from { color: #f7a7be; font-size: .7rem; }
+    .memo p { font-size: 1.12rem; line-height: 1.43; }
+    .decision-list { gap: 13px; }
+    .decision { border: 2px solid var(--ink); border-left: 8px solid #6c345f; padding: 16px; box-shadow: 4px 4px 0 #d5c1ca; background: #fff; }
+    .decision:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 #a65b78; border-color: var(--ink); }
+    .decision.risk { background: #fff0f4; border-left-color: var(--accent); }
+    .decision.hold { background: #fff9df; border-left-color: #c99324; }
+    .decision-type { color: #a31f48; font-size: .72rem; }
+    .decision strong { font: 800 1.02rem/1.28 Georgia, serif; }
+    .decision small { font-size: .81rem; color: #66515d; }
+    .sidebar-foot { font-size: .79rem; }
+    .single { max-width: 900px; border-top: 10px solid var(--accent); }
+    .intro-panel { position: relative; overflow: hidden; min-height: 570px; background: linear-gradient(122deg, #fff 0 67%, #fff0f5 67%); }
+    .intro-panel h1 { position: relative; max-width: 650px; font-size: clamp(2.6rem, 6vw, 5.1rem); margin: 19px 0 23px; }
+    .intro-panel h1 i { color: var(--accent); font-weight: 900; }
+    .intro-panel .intro-deck, .intro-panel p { position: relative; max-width: 580px; }
+    .intro-deck { color: #392a35; font-size: 1.25rem; }
+    .cover-burst { position: absolute; right: -39px; top: 78px; width: 270px; height: 330px; transform: rotate(11deg); border: 4px solid var(--ink); background: var(--blush); box-shadow: 12px 12px 0 var(--accent); padding: 20px; display: flex; flex-direction: column; justify-content: space-between; text-align: center; }
+    .cover-burst::before { content: ""; position: absolute; inset: 10px; border: 2px solid var(--ink); pointer-events: none; }
+    .cover-burst span { font: 900 1rem Impact, sans-serif; letter-spacing: .18em; }
+    .cover-burst strong { font: 900 5rem/.78 Impact, "Arial Black", sans-serif; letter-spacing: -.05em; color: #fff; text-shadow: 5px 5px 0 var(--ink); }
+    .cover-burst em { font: 900 .74rem Impact, sans-serif; letter-spacing: .13em; background: var(--gold); padding: 7px; }
+    .brief { border-top: 4px solid var(--accent); } .brief strong { font-size: .92rem; }
+    .primary, .secondary { border: 2px solid var(--ink); min-height: 51px; box-shadow: 4px 4px 0 #8b6475; text-transform: uppercase; letter-spacing: .07em; font-size: .84rem; }
+    .primary { background: var(--accent); color: #fff; } .primary:hover { background: #a91b42; }
+    .secondary { background: #fff; } .secondary:hover { background: #fff0f5; }
+    .published { border: 2px solid var(--ink); border-left: 9px solid var(--accent); background: #fff1f5; box-shadow: 4px 4px 0 #e8bfce; }
+    .published strong { font-size: 1.45rem; }
+    .score-change { border-top: 3px solid var(--ink); border-bottom: 3px solid var(--ink); }
+    .score-change > div { border-right: 2px solid var(--line); }
+    .score-change strong { font: 900 2rem/1 Impact, "Arial Black", sans-serif; }
+    .positive { color: #236249; } .negative { color: #b0204a; }
+    .ledger { border-top: 4px solid var(--ink); }
+    .ledger-row { border-bottom: 2px solid #e8cfda; }
+    .footer { max-width: 1280px; text-transform: uppercase; font-weight: 800; letter-spacing: .1em; color: #70455b; }
+    @media (max-width: 970px) {
+      .cover-burst { opacity: .34; right: -55px; }
+      .intro-panel h1, .intro-panel .intro-deck, .intro-panel p { z-index: 1; }
+    }
+    @media (max-width: 850px) {
+      .layout { grid-template-columns: 1fr; }
+      .side-panel { position: static; }
+    }
+    @media (max-width: 620px) {
+      .topbar-inner { padding: 16px 14px 15px; }
+      .brand { font-size: clamp(2rem, 8.2vw, 3rem); }
+      .brand-kicker { font-size: .64rem; }
+      .top-meta { border-left: 0; padding-left: 0; font-size: .62rem; }
+      .top-meta strong { font-size: .68rem; }
+      .ticker-inner { padding: 7px 12px; justify-content: flex-start; gap: 14px; }
+      .status-row { gap: 5px; margin: 13px 0 12px; }
+      .stat { padding: 6px 10px; box-shadow: 2px 2px 0 #e2c0cf; }
+      .stat::before { width: 5px; height: auto; top: -2px; bottom: -2px; right: auto; }
+      .stat-value { font-size: 1.36rem; }
+      .progress-item { font-size: .68rem; padding: 9px 7px; gap: 5px; }
+      .story-panel, .side-panel { padding: 18px; }
+      .story-poster { height: 174px; }
+      .poster-type strong { font-size: clamp(4.3rem, 16vw, 6rem); }
+      .poster-type em { font-size: .98rem; max-width: 115px; }
+      .poster-schedule .poster-type { display: block; bottom: 19px; }
+      .poster-schedule .poster-type strong { font-size: clamp(3.8rem, 14vw, 5rem); }
+      .poster-schedule .poster-type em { display: block; margin-top: 8px; font-size: .82rem; max-width: none; }
+      .poster-bottom { display: none; }
+      .intro-panel { min-height: 0; background: #fff; }
+      .intro-panel h1 { font-size: clamp(2.5rem, 10vw, 3.7rem); }
+      .cover-burst { display: none; }
+      .intro-deck { font-size: 1.15rem; }
+      .decision-list, .brief-grid { grid-template-columns: 1fr; }
+      .decision { min-height: 0; }
+      .score-change strong { font-size: 1.5rem; }
+    }
+    @media (max-width: 360px) {
+      .topbar-inner { display: block; }
+      .brand { font-size: 1.95rem; }
+      .brand-kicker { letter-spacing: .1em; }
+      .top-meta { max-width: none; margin-top: 10px; padding-top: 7px; border-top: 1px solid #674654; text-align: left; white-space: normal; }
+      .top-meta strong { display: inline; margin-left: 6px; }
+      .poster-type strong { font-size: 4rem; }
+      .poster-ribbon { right: -48px; }
+      .file-title small { font-size: .67rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { .decision:hover { transform: none; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div><div class="brand-kicker">The Hush <span class="brand-star">✦</span> Night Desk</div><div class="brand">Unconfirmed<span class="brand-dot">.</span></div></div>
+      <div class="top-meta">Edition closes at 7 a.m.<strong id="header-status">Shift briefing</strong></div>
+    </div>
+  </header>
+  <div class="ticker" aria-hidden="true"><div class="ticker-inner"><strong>THE HUSH AFTER DARK</strong><span>•</span><span>THREE TIPS</span><span>•</span><span>ONE FRONT PAGE</span><span>•</span><span>DEADLINE: DAWN</span><span>•</span><strong>THE HUSH AFTER DARK</strong></div></div>
+  <div class="wrap">
+    <div class="status-row" id="stats" aria-live="polite"></div>
+    <nav class="progress" id="progress" aria-label="Story progress"></nav>
+    <main id="main"></main>
+  </div>
+  <footer class="footer"><span>THE HUSH · Overnight editorial desk</span><span>Prototype · All story copy is provisional</span></footer>
+  <script>
+  "use strict";
+
+  // PROVISIONAL STORY COPY START
+  // Rewrite the headlines, evidence, dialogue, results and endings here.
+  // The IDs and delta objects are game mechanics; keep those keys intact.
+  const STORIES = [
+    {
+      id: "gala", time: "12:43 a.m.", desk: "File 01 / Society",
+      cover: { big: "19", small: "MINUTES", ribbon: "THE EXIT" },
+      title: "Willa Kessane left. The rumor stayed.",
+      lede: "Willa Kessane collected her coat 19 minutes after arriving at the Vale Gala. A guest saw her hurry out; by midnight, the word ‘emergency’ had made the rounds. The homepage wants a motive. The records have timestamps.",
+      boss: "The gala chair called it an emergency. She also called the seating chart an emergency at 7:04. I need a lead, not a diagnosis.",
+      evidence: [
+        { title: "Guest's tip", source: "Email · unnamed attendee · 12:19 a.m.", text: "‘Willa walked fast to the coat check. Somebody near the door said she had an emergency. I did not speak to her.’ The sender can identify the room but asks not to be named.", note: "The guest saw movement and heard a secondhand explanation. Neither establishes why Willa left." },
+        { title: "Coat-check slip", source: "Photo of stamped receipt · 8:41 p.m.", text: "A timestamped receipt shows Willa Kessane's coat was collected at 8:41 p.m. The check-in log records her arrival at 8:22. The venue confirms both records are genuine.", note: "The records support an early exit. They say nothing about her mood or destination." },
+        { title: "Venue incident log", source: "Duty manager's log · 8:39–8:51 p.m.", text: "The building alarm sounded at 8:39 p.m. and was reset at 8:51. Staff asked guests near the east hall to step outside. No evacuation of the entire event was recorded.", note: "The alarm overlapped with the exit. It does not establish that the alarm caused it." },
+        { title: "Publicist's reply", source: "On-the-record email · 12:36 a.m.", text: "‘Willa left early for a personal matter. She is fine. We won't discuss the matter further.’ The publicist declines to say whether the alarm affected her plans.", note: "This confirms an early departure, but supplies no details about the personal matter." }
+      ],
+      choices: {
+        amplify: { type: "Run the scandal", headline: "Willa Kessane Flees Vale Gala Amid ‘Emergency’ Talk", preview: "Make a scene out of a coat slip and a secondhand word.", delta: { traffic: 24, credibility: -19, pressure: -10 }, result: "The alert does numbers. Willa's publicist asks who saw her flee. The receipt, inconveniently, has no eyes." },
+        verify: { type: "Print the receipts", headline: "Willa Kessane Leaves Vale Gala Early as Venue Alarm Sounds", preview: "Report the two documented events without claiming one caused the other.", delta: { traffic: 10, credibility: 9, pressure: 3 }, result: "The boss asks whether timestamps can trend. The venue contact still answers your follow-up." },
+        hold: { type: "Leave a hole on the homepage", headline: "No item published: check the reason for her exit", preview: "Keep the lead slot open while you seek a direct account.", delta: { traffic: -6, credibility: 11, pressure: 15 }, result: "The homepage wears a house ad for 42 minutes. No one supplies a reason for Willa's exit." }
+      }
+    },
+    {
+      id: "studio", time: "2:18 a.m.", desk: "File 02 / Music",
+      cover: { big: "DUO", small: "OR PHOTO OP?", ribbon: "THE SIGHTING" },
+      title: "A reunion rumor at the loading dock",
+      lede: "A fan account posts Ari Vellin and Sola Fenwick at Ash Hall Studios with instrument cases and a caption in all caps. Their former group has not recorded together in six years. The crop is tight; the comment section is not.",
+      bossByPrevious: {
+        amplify: "We're still explaining ‘flees.’ Give me a headline I can defend without opening a second inbox.",
+        verify: "Willa's publicist noticed we used a timestamp instead of a diagnosis. That's a rare compliment. Keep the homepage moving.",
+        hold: "The lead slot wore a house ad for 42 minutes. I admire your standards from this position directly beneath the traffic chart."
+      },
+      evidence: [
+        { title: "The cropped image", source: "Fan-account post · 1:57 a.m.", text: "The crop frames Ari and Sola at the studio's loading door, both carrying instrument cases. Its caption reads, ‘THEY ARE BACK.’ The original photographer is credited in a small tag.", note: "An instrument case is not a recording contract. The image establishes a sighting, not a new band project." },
+        { title: "The wider frame", source: "Original photographer · full-resolution file", text: "The full frame includes a camera operator, a boom microphone and a taped mark on the pavement. Sola's case has a white prop tag. The photographer confirms the image was taken yesterday afternoon.", note: "The crop removed visible production context. It is still unclear what the crew was filming." },
+        { title: "Studio booking", source: "Invoice excerpt · verified with venue", text: "Ash Hall's booking is labeled ‘archive sequence unit’ and billed to Maudlin Pictures, a film production company. The line item reserves the loading dock, not a recording room.", note: "This points toward filmed work. It does not identify the production or rule out future music." },
+        { title: "Representative's response", source: "On-the-record email · 2:11 a.m.", text: "‘They both took part in a filmed piece. There is no new record to announce.’ The representative will not name the project.", cautiousText: "‘We have no announcement for your desk. Please don't rearrange that into a confirmation.’ No further detail is offered.", note: "A denial of an announcement is not proof that the former group will never reunite." }
+      ],
+      choices: {
+        amplify: { type: "Give the fans a reunion", headline: "Ari Vellin and Sola Fenwick Are Reuniting, Studio Photo Suggests", preview: "Treat a loading dock and two cases as a new band project.", delta: { traffic: 27, credibility: -22, pressure: -12 }, result: "The fan account links the story in 11 minutes. Sola's manager sends the full frame with a circle around the boom mic. It's a very neat circle." },
+        verify: { type: "Publish the wider frame", headline: "Ari Vellin and Sola Fenwick Seen With Film Crew; Reunion Unconfirmed", preview: "Use the full photograph and booking, with the unresolved question in the headline.", delta: { traffic: 11, credibility: 10, pressure: 2 }, result: "The fan account does not repost a headline with ‘unconfirmed’ in it. A production assistant does offer to supply the project name when it becomes public." },
+        hold: { type: "Wait for a credit", headline: "No item published: seek the production credit", preview: "Wait for a source who can identify the filmed piece.", delta: { traffic: -6, credibility: 11, pressure: 15 }, result: "The production company will not supply a title overnight. The fan account keeps its all-caps caption; the boss keeps the blank-slot count." }
+      }
+    },
+    {
+      id: "schedule", time: "5:41 a.m.", desk: "File 03 / Television",
+      cover: { big: "AXED?", small: "TWO EMPTY SLOTS", ribbon: "THE GRID" },
+      title: "Della Kersey disappears from the grid",
+      lede: "Della Kersey's show is gone from two Vane slots next week; reruns of ‘The Narrow House’ are there instead. A rival site has ‘fired’ sitting in a push alert. The network will say only that the schedule may change.",
+      bossByPrevious: {
+        amplify: "Sola's manager circled the boom mic in red and sent it to everyone with a masthead. Please spare me a second visual aid.",
+        verify: "Maudlin thanked us for including the film crew. A compliment from a production company at 5 a.m. is still a compliment.",
+        hold: "We're short another item. I need a call on Della before the morning editor arrives with the spreadsheet."
+      },
+      evidence: [
+        { title: "Network schedule", source: "Distributor grid · revised 5:12 a.m.", text: "Della Kersey's show is missing from two slots next week. Both now show a repeat of ‘The Narrow House.’ The following week's grid has not been issued.", note: "The grid establishes a schedule change for two slots, not the show's future." },
+        { title: "Contract calendar", source: "Trade database · previously reported dates", text: "The network's option to renew Della's current contract was due this month. The database lists the date of the option, not whether anyone exercised it.", note: "An approaching or passed option date is not a termination notice." },
+        { title: "Producer's message", source: "Background only · not for publication", text: "‘Discussions are ongoing. I'm telling you this for context, not as a quote.’ The producer has worked on the program for three seasons.", cautiousText: "‘I don't discuss contracts with a desk that turned a loading-dock photo into a reunion.’ The producer offers no context.", note: "Background information can guide further reporting. It cannot be attributed or quoted as an on-the-record statement." },
+        { title: "Network statement", source: "On-the-record email · 5:34 a.m.", text: "‘Next week's schedule is subject to change. We have no program announcement today.’ The spokesperson does not answer whether Della will record another episode.", note: "This does not confirm a cancellation, firing or renewal." }
+      ],
+      choices: {
+        amplify: { type: "Fire her in the headline", headline: "Della Kersey Fired as Vane Network Pulls Her Show", preview: "Turn a two-slot grid change into a definitive employment story.", delta: { traffic: 25, credibility: -25, pressure: -13 }, result: "The alert wins a five-minute race. Vane's spokesperson replies with the grid and asks for evidence of a firing. The rival site quietly removes ‘fired’ from its draft." },
+        verify: { type: "Publish the grid, not a firing", headline: "Della Kersey Absent From Two Vane Slots; Show's Status Unclear", preview: "Report the schedule and say plainly what the network will not confirm.", delta: { traffic: 10, credibility: 10, pressure: 3 }, result: "The headline is less fun to screenshot. The network's breakfast grid proves it right." },
+        hold: { type: "Let the rival have it", headline: "No item published: await a program announcement", preview: "Keep the change in the notebook until its meaning is clear.", delta: { traffic: -7, credibility: 12, pressure: 16 }, result: "The morning lineup arrives without an explanation. Your notes are careful; the homepage has no television item." }
+      }
+    }
+  ];
+
+  const CARRY = {
+    1: {
+      amplify: { text: "Willa's publicist challenges ‘flees.’ You revise the headline and add a correction note. The old screenshot still circulates, and the desk loses time defending it.", delta: { traffic: -2, credibility: -5, pressure: 8 } },
+      verify: { text: "The venue contact sends a clean copy of the alarm log and stays available for questions. The careful wording earns a little trust.", delta: { traffic: 1, credibility: 3, pressure: 0 } },
+      hold: { text: "No direct account of Willa's exit arrives. The empty lead slot costs traffic, and the boss asks for an update.", delta: { traffic: -2, credibility: 2, pressure: 5 } }
+    },
+    2: {
+      amplify: { text: "Sola's manager denies a reunion. You add a correction; it briefly drives more readers to the original item, while the producer on the next file stops sharing context.", delta: { traffic: 3, credibility: -8, pressure: 7 } },
+      verify: { text: "Maudlin Pictures confirms there was a camera shoot, with no public project title. The production desk remains willing to answer follow-ups.", delta: { traffic: 1, credibility: 3, pressure: -2 } },
+      hold: { text: "The production title is still unavailable. The boss carries the missing item into the morning traffic meeting.", delta: { traffic: -2, credibility: 2, pressure: 6 } }
+    }
+  };
+
+  const ENDINGS = {
+    corrections: { label: "Ending 01 / Corrections queue", title: "The traffic is real. So are the calls.", text: "The morning editor has a folder called VERBS. Every screenshot in it is yours. Traffic is excellent; so are the timestamps on the correction requests." },
+    reassigned: { label: "Ending 02 / The empty slot", title: "The homepage needed more", text: "The held items and empty slots outlast the night. The boss moves the next overnight assignment to someone else and asks you to send your reporting file." },
+    trusted: { label: "Ending 03 / Still on the desk", title: "Two sources answer at dawn", text: "Two publicists still answer the desk at dawn. The first drafts were louder; the published versions survive the morning meeting.", repairedText: "An earlier correction remains in the log, but two sources still answer at dawn. The morning editor leaves you on the next shift and asks to see your first drafts earlier." }
+  };
+  // PROVISIONAL STORY COPY END
+
+  const STORAGE_KEY = "unconfirmed-night-desk-v1";
+  const START_STATS = { traffic: 34, credibility: 60, pressure: 42 };
+  const statNames = { traffic: "Traffic", credibility: "Credibility", pressure: "Boss pressure" };
+  const main = document.getElementById("main");
+  let state = newState();
+  let savedAtLaunch = readSave();
+
+  function newState() {
+    return { version: 1, phase: "intro", storyIndex: 0, stats: { ...START_STATS }, decisions: [], viewed: [[], [], []], expanded: [null, null, null], incoming: {} };
+  }
+  function readSave() {
+    try {
+      const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (!data || data.version !== 1 || !["story", "result", "ending"].includes(data.phase) ||
+        !Number.isInteger(data.storyIndex) || data.storyIndex < 0 || data.storyIndex > 2 ||
+        !Array.isArray(data.decisions) || data.decisions.length > 3 ||
+        !data.decisions.every((d, i) => d.storyIndex === i && ["amplify", "verify", "hold"].includes(d.choiceId) && d.applied) ||
+        data.decisions.length !== (data.phase === "story" ? data.storyIndex : data.phase === "result" ? data.storyIndex + 1 : 3) ||
+        (data.phase === "ending" && data.storyIndex !== 2) ||
+        !Array.isArray(data.viewed) || data.viewed.length !== 3 ||
+        !data.viewed.every(v => Array.isArray(v) && v.every(i => Number.isInteger(i) && i >= 0 && i < 4)) ||
+        !Array.isArray(data.expanded) || data.expanded.length !== 3 || !data.incoming ||
+        !data.stats || !["traffic", "credibility", "pressure"].every(k => Number.isInteger(data.stats[k]) && data.stats[k] >= 0 && data.stats[k] <= 100)) return null;
+      return data;
+    } catch (_) { return null; }
+  }
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) { /* Playable without storage. */ }
+  }
+  function clearSave() {
+    try { localStorage.removeItem(STORAGE_KEY); } catch (_) { /* No persistent save available. */ }
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  }
+  function clamp(n) { return Math.max(0, Math.min(100, n)); }
+  function applyDelta(delta) {
+    const applied = {};
+    for (const key of Object.keys(START_STATS)) {
+      const before = state.stats[key];
+      state.stats[key] = clamp(before + (delta[key] || 0));
+      applied[key] = state.stats[key] - before;
+    }
+    return applied;
+  }
+  function formatDelta(n) { return n > 0 ? `+${n}` : String(n); }
+  function deltaClass(key, n) {
+    if (n === 0) return "neutral";
+    return (key === "pressure" ? n < 0 : n > 0) ? "positive" : "negative";
+  }
+  function renderStats() {
+    document.getElementById("stats").innerHTML = Object.keys(START_STATS).map(key => `
+      <div class="stat" role="group" aria-label="${statNames[key]} ${state.stats[key]} out of 100">
+        <div class="stat-head"><span class="stat-label">${statNames[key]}</span><strong class="stat-value">${state.stats[key]}</strong></div>
+        <div class="track" aria-hidden="true"><div class="fill ${key}" style="width:${state.stats[key]}%"></div></div>
+        <div class="stat-help">${key === "pressure" ? "Lower gives you more room" : key === "credibility" ? "Source and reader trust" : "Audience for the shift"}</div>
+      </div>`).join("");
+  }
+  function renderProgress() {
+    document.getElementById("progress").innerHTML = STORIES.map((story, i) => {
+      const className = state.phase === "ending" || (state.phase !== "intro" && i < state.storyIndex) ? "done" :
+        state.phase !== "intro" && i === state.storyIndex ? "active" : "";
+      const current = className === "active" ? ' aria-current="step"' : "";
+      return `<div class="progress-item ${className}"${current}><span>0${i+1} · ${escapeHtml(story.id === "gala" ? "Gala" : story.id === "studio" ? "Studio" : "Schedule")}</span></div>`;
+    }).join("");
+  }
+  function headerStatus() {
+    document.getElementById("header-status").textContent = state.phase === "intro" ? "Shift briefing" :
+      state.phase === "ending" ? "Shift complete" : `${STORIES[state.storyIndex].time} · File ${state.storyIndex + 1} of 3`;
+  }
+  function previousChoice() { return state.decisions[state.decisions.length - 1]?.choiceId; }
+  function evidenceFor(story, index) {
+    const e = { ...story.evidence[index] };
+    if (e.cautiousText && (story.id === "studio" && state.decisions[0]?.choiceId === "amplify" ||
+      story.id === "schedule" && state.decisions[1]?.choiceId === "amplify")) e.text = e.cautiousText;
+    return e;
+  }
+  function renderIntro() {
+    main.innerHTML = `<section class="panel single intro-panel" aria-labelledby="page-title">
+      <div class="cover-burst" aria-hidden="true"><span>THE HUSH</span><strong>HOT<br>TIP!</strong><em>ASK FOR THE RECEIPT</em></div>
+      <span class="eyebrow">The overnight edition / editorial simulation</span><h1 id="page-title" tabindex="-1">Everybody has a story.<br><i>Show me the receipt.</i></h1>
+      <p class="intro-deck">You run the night desk at The Hush, where the homepage wants certainty by breakfast. Three celebrity tips are coming. Open the files, choose the headlines and see who still takes your calls at dawn.</p>
+      <div class="brief-grid">
+        <div class="brief"><strong>Traffic</strong>Readers reward speed and certainty.</div>
+        <div class="brief"><strong>Credibility</strong>Sources remember your wording.</div>
+        <div class="brief"><strong>Boss pressure</strong>Blank slots have an owner.</div>
+      </div>
+      <p>Each tip comes with four files. Open as many as you want before making the call. The shift takes about 10 minutes if you read the receipts.</p>
+      <div class="button-row"><button class="primary" type="button" data-action="start">Start the shift</button>${savedAtLaunch ? '<button class="secondary" type="button" data-action="resume">Resume saved shift</button>' : ''}</div>
+    </section>`;
+  }
+  function renderStory() {
+    const story = STORIES[state.storyIndex];
+    const viewed = state.viewed[state.storyIndex] || [];
+    const incoming = state.incoming[state.storyIndex];
+    const memo = story.bossByPrevious?.[state.decisions[state.storyIndex - 1]?.choiceId] || story.boss;
+    main.innerHTML = `<div class="layout">
+      <section class="panel story-panel" aria-labelledby="page-title">
+        <div class="story-topline"><span class="eyebrow">${escapeHtml(story.desk)}</span><span class="provisional">Provisional story copy</span><span class="time">${escapeHtml(story.time)}</span></div>
+        <h2 id="page-title" tabindex="-1">${escapeHtml(story.title)}</h2>
+        <div class="story-poster poster-${story.id}" aria-hidden="true"><span class="poster-top">THE HUSH / FRONT PAGE WATCH</span><span class="poster-ribbon">${escapeHtml(story.cover.ribbon)}</span><div class="poster-type"><strong>${escapeHtml(story.cover.big)}</strong><em>${escapeHtml(story.cover.small)}</em></div><span class="poster-bottom">SCROLL FOR THE RECEIPTS ✦</span></div>
+        ${incoming ? `<div class="incoming"><div class="section-label">Since the last file</div><p>${escapeHtml(incoming.text)}</p><div class="delta-mini">${Object.keys(START_STATS).map(k => `${statNames[k]} ${formatDelta(incoming.applied[k])}`).join(" · ")}</div></div>` : ""}
+        <p class="lede">${escapeHtml(story.lede)}</p><hr class="rule">
+        <div class="section-head"><div class="section-label">Evidence / open the files</div><span class="section-note">${viewed.length} of ${story.evidence.length} reviewed</span></div>
+        <div class="evidence-list">${story.evidence.map((raw, i) => {
+          const e = evidenceFor(story, i), open = state.expanded[state.storyIndex] === i;
+          return `<div class="evidence ${open ? "open" : ""}"><button class="evidence-toggle" type="button" data-action="evidence" data-index="${i}" aria-expanded="${open}" aria-controls="file-${state.storyIndex}-${i}">
+            <span class="file-number">0${i+1}</span><span class="file-title">${escapeHtml(e.title)}<small>${escapeHtml(e.source)}</small></span><span class="file-state">${open ? "Close" : viewed.includes(i) ? "Reopen" : "Open"}</span>
+          </button><div class="evidence-body" id="file-${state.storyIndex}-${i}" ${open ? "" : "hidden"}><div class="field-label">What the file says · provisional</div><p>${escapeHtml(e.text)}</p><div class="editor-note"><div class="field-label">Desk reading · provisional</div>${escapeHtml(e.note)}</div></div></div>`;
+        }).join("")}</div>
+      </section>
+      <aside class="panel side-panel" aria-label="Desk decisions">
+        <div class="memo"><div class="memo-from">Message from / Managing editor · provisional</div><p>“${escapeHtml(memo)}”</p></div>
+        <div class="section-label">Make the call</div><p style="font-size:.88rem;color:var(--muted);margin-bottom:8px">Choose the headline that goes live, or hold the item.</p>
+        <div class="decision-list">${["amplify", "verify", "hold"].map(id => {
+          const c = story.choices[id];
+          return `<button type="button" class="decision ${id === "amplify" ? "risk" : id === "hold" ? "hold" : ""}" data-action="choose" data-choice="${id}">
+            <span class="decision-type">${escapeHtml(c.type)} · provisional</span><strong>${escapeHtml(c.headline)}</strong><small>${escapeHtml(c.preview)}</small></button>`;
+        }).join("")}</div>
+        <div class="sidebar-foot">You can decide before opening every file. Your choice is final for this shift.</div>
+      </aside>
+    </div>`;
+  }
+  function scoreChange(applied) {
+    return `<div class="score-change" aria-label="Score changes">${Object.keys(START_STATS).map(k => `<div><span class="small-label">${statNames[k]}</span><strong class="${deltaClass(k, applied[k])}">${formatDelta(applied[k])}</strong><span style="font-size:.75rem;color:var(--muted)">Now ${state.stats[k]}</span></div>`).join("")}</div>`;
+  }
+  function renderResult() {
+    const decision = state.decisions[state.decisions.length - 1];
+    const story = STORIES[decision.storyIndex], choice = story.choices[decision.choiceId];
+    main.innerHTML = `<section class="panel single" aria-labelledby="page-title">
+      <div class="story-topline"><span class="eyebrow">Decision filed / 0${decision.storyIndex + 1}</span><span class="provisional">Provisional result copy</span></div>
+      <h2 id="page-title" tabindex="-1">${decision.choiceId === "hold" ? "The slot stays open" : "The headline goes live"}</h2>
+      <div class="published"><div class="small-label">${decision.choiceId === "hold" ? "Desk log" : "Published headline"} · provisional</div><strong>${escapeHtml(choice.headline)}</strong></div>
+      <p class="result-lede">${escapeHtml(choice.result)}</p>${scoreChange(decision.applied)}
+      <p style="color:var(--muted)">${decision.storyIndex === 2 ? "The morning editor opens the shift report." : "The next file is already waiting. Earlier choices may change who answers it."}</p>
+      <div class="button-row"><button class="primary" type="button" data-action="advance">${decision.storyIndex === 2 ? "Read the shift report" : "Open the next file"}</button></div>
+    </section>`;
+  }
+  function endingId() {
+    if (state.stats.credibility < 45 || state.decisions[2]?.choiceId === "amplify") return "corrections";
+    if (state.stats.pressure >= 72 || state.stats.traffic < 30) return "reassigned";
+    return "trusted";
+  }
+  function renderEnding() {
+    const end = ENDINGS[endingId()];
+    const recovered = end === ENDINGS.trusted && state.decisions.some(d => d.choiceId === "amplify");
+    main.innerHTML = `<section class="panel single" aria-labelledby="page-title">
+      <div class="story-topline"><span class="eyebrow">${escapeHtml(end.label)}</span><span class="provisional">Provisional ending copy</span></div>
+      <h1 id="page-title" tabindex="-1">${escapeHtml(end.title)}</h1><p class="result-lede">${escapeHtml(recovered ? end.repairedText : end.text)}</p>
+      <div class="section-label" style="margin-top:25px">Final shift numbers</div>
+      <div class="score-change">${Object.keys(START_STATS).map(k => `<div><span class="small-label">${statNames[k]}</span><strong>${state.stats[k]}</strong><span style="font-size:.75rem;color:var(--muted)">out of 100</span></div>`).join("")}</div>
+      <div class="section-label">Your desk log</div><div class="ledger">${state.decisions.map((d, i) => `<div class="ledger-row"><span>File 0${i+1}</span><strong>${escapeHtml(STORIES[i].choices[d.choiceId].headline)}</strong></div>`).join("")}</div>
+      <div class="button-row"><button class="primary" type="button" data-action="restart">Work another shift</button></div>
+    </section>`;
+  }
+  function render() {
+    renderStats(); renderProgress(); headerStatus();
+    if (state.phase === "intro") renderIntro();
+    else if (state.phase === "story") renderStory();
+    else if (state.phase === "result") renderResult();
+    else renderEnding();
+  }
+  function goTop() {
+    window.scrollTo({ top: 0, behavior: "auto" });
+    requestAnimationFrame(() => document.getElementById("page-title")?.focus({ preventScroll: true }));
+  }
+  function choose(id) {
+    if (state.phase !== "story" || !["amplify", "verify", "hold"].includes(id)) return;
+    const choice = STORIES[state.storyIndex].choices[id];
+    const applied = applyDelta(choice.delta);
+    state.decisions.push({ storyIndex: state.storyIndex, choiceId: id, applied });
+    state.phase = "result"; save(); render(); goTop();
+  }
+  function advance() {
+    if (state.phase !== "result") return;
+    if (state.storyIndex === 2) { state.phase = "ending"; }
+    else {
+      const next = state.storyIndex + 1;
+      const carry = CARRY[next][previousChoice()];
+      const applied = applyDelta(carry.delta);
+      state.incoming[next] = { text: carry.text, applied };
+      state.storyIndex = next;
+      state.phase = "story";
+    }
+    save(); render(); goTop();
+  }
+  main.addEventListener("click", event => {
+    const button = event.target.closest("button[data-action]");
+    if (!button || !main.contains(button)) return;
+    const action = button.dataset.action;
+    if (action === "start") { state = newState(); state.phase = "story"; save(); render(); goTop(); }
+    if (action === "resume" && savedAtLaunch) { state = savedAtLaunch; render(); goTop(); }
+    if (action === "restart") { clearSave(); state = newState(); savedAtLaunch = null; render(); goTop(); }
+    if (action === "choose") choose(button.dataset.choice);
+    if (action === "advance") advance();
+    if (action === "evidence" && state.phase === "story") {
+      const index = Number(button.dataset.index), story = STORIES[state.storyIndex];
+      if (!Number.isInteger(index) || index < 0 || index >= story.evidence.length) return;
+      const viewed = state.viewed[state.storyIndex];
+      if (!viewed.includes(index)) viewed.push(index);
+      state.expanded[state.storyIndex] = state.expanded[state.storyIndex] === index ? null : index;
+      save(); render();
+      main.querySelector(`[data-action="evidence"][data-index="${index}"]`)?.focus({ preventScroll: true });
+    }
+  });
+  render();
+  </script>
+</body>
+</html>
